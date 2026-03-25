@@ -1,45 +1,167 @@
 <!DOCTYPE html>
 <html>
 <head>
-<meta charset="UTF-8">
-<title>4G 吃到飽 Entity 分析</title>
-<style>
-    body {
-        font-family: Arial, sans-serif;
-        margin: 0;
-        padding: 20px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        min-height: 100vh;
+  <meta charset="UTF-8">
+  <title>API entities 表格顯示</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    #data-table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 20px;
     }
-    h1 {
-        color: darkslateblue;
-        text-align: center;
-        margin-bottom: 20px;
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: center;
     }
+    th {
+      background-color: #f2f2f2;
+    }
+
     h2 {
-        color: navy;
-        text-align: center;
-        margin-bottom: 20px;
+      text-align: center;
     }
-    iframe {
-        border-radius: 10px;
+    
+    .container {
+      display: flex;
     }
-</style>
+
+    .table-box, .chart-box {
+      flex: 1;
+      margin: 20px;
+      position: relative;
+    }
+
+  </style>
 </head>
 
 <body>
 
-<h1>解析 4G 吃到飽</h1>
+  <div class="container">
+    <div class="table-box">
+      <h2>entity 表格</h2>
+    
+      <table id="data-table">
+    
+        <thead>
+          <tr>
+            <th>編號</th>
+            <th>entity總數</th>
+            <th>電信品牌</th>
+            <th>資費方案</th>
+            <th>通路</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
 
-<h2>Entity 統計資料 + 主題分群</h2>
+    <div class="chart-box">
+      <h2>entity 長條圖</h2>
+      <canvas id="myChart" width="400" height="300"></canvas>
+    </div>
+  </div>
+  
+  
+  <script>
+  // 形成表單資料
+  const apiUrl = "https://rokhfljfjdioudyyruff.supabase.co/rest/v1/entities_4g?apikey=sb_publishable_j-xJsU2HzbjgdzQOZ9d3Vg_7xGvudAk";
+  
+  async function loadData() {
+    try {
+      // 確認 DOM 表格是否存在
+      /*
+      document：瀏覽器提供的全域變數，代表整個HTML文件，DOM 的入口）
+      querySelector：使用 CSS selector 回傳「第一個符合條件的元素」
+      CSS選擇器語法：
+        #data-table → 找 id="data-table" 的元素
+        tbody → 在該元素裡找 <tbody> 子元素
+      */
+      const tbody = document.querySelector("#data-table tbody");
+      if (!tbody) {
+        console.error("找不到表格！請確認 HTML 有 <table id='data-table'><tbody></tbody></table>");
+        return;
+      }
 
-<iframe
-width="630"
-height="720"
-src="https://docs.google.com/spreadsheets/d/e/2PACX-1vTNmSYpeqiQ8OTwAeCRw9dMN_WQKGMFIT-ZH8BpU55owswC9QOlMNVWJrLiO4pBqv3k3iedviVcxtTA/pubhtml?gid=1426562249&single=true">
-</iframe>
+      // 發送請求 -> 檢查狀態 -> 解析 JSON 字串成 JavaScript 物件
+      const response = await fetch(apiUrl);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      const data = await response.json();
+
+      // 填入資料
+      data.forEach(item => {
+        const tr = document.createElement("tr");
+      
+        ["編號", "entity總數", "電信品牌", "資費方案", "通路"].forEach(key => {
+          const td = document.createElement("td");
+          //填入資料：key  是變數（中文），不能用  item.編號
+          td.textContent = item[key];
+          tr.appendChild(td);
+        });
+      
+        tbody.appendChild(tr);
+      });
+    
+      // 圖表資料
+      const labels = data.map(item => item["編號"]);
+      const entityTotal = data.map(item => item["entity總數"]);
+      const telecom = data.map(item => item["電信品牌"]);
+      const plan = data.map(item => item["資費方案"]);
+      const channel = data.map(item => item["通路"]);
+
+      // 建立圖表
+      const ctx = document.getElementById("myChart");
+
+      new Chart(ctx, {
+        type: "bar", // 長條圖
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: "entity總數",
+              data: entityTotal
+            },
+            {
+              label: "電信品牌",
+              data: telecom
+            },
+            {
+              label: "資費方案",
+              data: plan
+            },
+            {
+              label: "通路",
+              data: channel
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+            position: "bottom" // ⭐ 放下面
+            }
+          }
+        }
+      });
+
+
+    } catch (error) {
+      console.error("錯誤:", error);
+    }
+  }
+  
+  // table 骨架已經畫好 → 開始載入裡面的資料（不含圖片 （含圖片用 window.onload））
+  /*
+  瀏覽器完成 HTML 解析並建立 DOM Tree 的時候，此時會觸發 DOMContentLoaded 事件，
+  可以安全地操作 DOM 元素，但不包含圖片或其他外部資源的載入。
+  */
+  document.addEventListener("DOMContentLoaded", loadData);
+
+  </script>
 
 </body>
 </html>
